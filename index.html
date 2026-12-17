@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CFC (Center For Education) — Attendance & Routine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #111111;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-editorial {
+      font-family: 'Instrument Serif', Georgia, serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    const STORAGE_KEY = 'cfc_center_for_education_v1';
+
+    const HSC_SUBJECTS = [
+      'Accounting',
+      'Management',
+      'Finance & Banking',
+      'Production Management & Marketing',
+      'Bangla',
+      'English',
+      'ICT'
+    ];
+
+    const SELECTIVE_SUBJECTS = ['BAN', 'ENG', 'ICT'];
+    const DAYS_OF_WEEK = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    const DEFAULT_PINS = {
+      tushar: '1111',
+      coordinator: '2222'
+    };
+
+    const INITIAL_STUDENTS = [
+      { id: 's1', name: 'Rafsan Ahmed', roll: 'HSC-101', contact: '01711-223301', batch: 'HSC Business Studies', subjects: [...HSC_SUBJECTS] },
+      { id: 's2', name: 'Nusrat Jahan', roll: 'HSC-102', contact: '01812-445502', batch: 'HSC Business Studies', subjects: [...HSC_SUBJECTS] },
+      { id: 's3', name: 'Tanvir Hasan', roll: 'HSC-103', contact: '01913-667703', batch: 'HSC Business Studies', subjects: [...HSC_SUBJECTS] },
+      { id: 's4', name: 'Farhana Akter', roll: 'HSC-104', contact: '01614-889904', batch: 'HSC Business Studies', subjects: [...HSC_SUBJECTS] },
+      { id: 's5', name: 'Mehedi Hasan', roll: 'HSC-105', contact: '01515-102005', batch: 'HSC Business Studies', subjects: [...HSC_SUBJECTS] },
+      { id: 's6', name: 'Sadiya Islam', roll: 'SEL-201', contact: '01716-304006', batch: 'Selective Subjects', subjects: ['BAN', 'ENG', 'ICT'] },
+      { id: 's7', name: 'Nafis Fuad', roll: 'SEL-202', contact: '01817-506007', batch: 'Selective Subjects', subjects: ['ENG', 'ICT'] },
+      { id: 's8', name: 'Tasnim Tabassum', roll: 'SEL-203', contact: '01918-708008', batch: 'Selective Subjects', subjects: ['BAN', 'ICT'] },
+      { id: 's9', name: 'Abrar Mahmud', roll: 'SEL-204', contact: '01619-901009', batch: 'Selective Subjects', subjects: ['BAN', 'ENG'] }
+    ];
+
+    const INITIAL_ROUTINE = [
+      { id: 'r1', day: 'Saturday', time: '09:00 AM – 10:30 AM', subject: 'Accounting', batch: 'HSC Business Studies', room: 'Room A1' },
+      { id: 'r2', day: 'Saturday', time: '11:00 AM – 12:15 PM', subject: 'ICT', batch: 'Selective Subjects', room: 'Lab 01' },
+      { id: 'r3', day: 'Sunday', time: '09:00 AM – 10:30 AM', subject: 'Management', batch: 'HSC Business Studies', room: 'Room A1' },
+      { id: 'r4', day: 'Sunday', time: '11:00 AM – 12:15 PM', subject: 'ENG', batch: 'Selective Subjects', room: 'Room B2' },
+      { id: 'r5', day: 'Monday', time: '09:30 AM – 11:00 AM', subject: 'Finance & Banking', batch: 'HSC Business Studies', room: 'Room A1' },
+      { id: 'r6', day: 'Monday', time: '03:00 PM – 04:15 PM', subject: 'BAN', batch: 'Selective Subjects', room: 'Room B2' },
+      { id: 'r7', day: 'Tuesday', time: '09:00 AM – 10:30 AM', subject: 'Production Management & Marketing', batch: 'HSC Business Studies', room: 'Room A1' },
+      { id: 'r8', day: 'Wednesday', time: '10:00 AM – 11:30 AM', subject: 'English', batch: 'HSC Business Studies', room: 'Room A1' },
+      { id: 'r9', day: 'Wednesday', time: '03:00 PM – 04:15 PM', subject: 'ICT', batch: 'Selective Subjects', room: 'Lab 01' },
+      { id: 'r10', day: 'Thursday', time: '10:00 AM – 11:30 AM', subject: 'Bangla', batch: 'HSC Business Studies', room: 'Room A1' },
+      { id: 'r11', day: 'Thursday', time: '02:30 PM – 03:45 PM', subject: 'ENG', batch: 'Selective Subjects', room: 'Room B2' }
+    ];
+
+    const INITIAL_LOGS = [
+      { id: 'l1', date: todayStr, studentId: 's1', subject: 'Accounting', status: 'Present' },
+      { id: 'l2', date: todayStr, studentId: 's2', subject: 'Accounting', status: 'Present' },
+      { id: 'l3', date: todayStr, studentId: 's3', subject: 'Accounting', status: 'Absent' },
+      { id: 'l4', date: todayStr, studentId: 's4', subject: 'Accounting', status: 'Present' },
+      { id: 'l5', date: todayStr, studentId: 's5', subject: 'Accounting', status: 'Present' },
+      { id: 'l6', date: todayStr, studentId: 's6', subject: 'ICT', status: 'Present' },
+      { id: 'l7', date: todayStr, studentId: 's7', subject: 'ICT', status: 'Present' },
+      { id: 'l8', date: todayStr, studentId: 's8', subject: 'ICT', status: 'Absent' }
+    ];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          return {
+            pins: DEFAULT_PINS,
+            students: INITIAL_STUDENTS,
+            routine: INITIAL_ROUTINE,
+            logs: INITIAL_LOGS
+          };
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          pins: parsed.pins || DEFAULT_PINS,
+          students: parsed.students || INITIAL_STUDENTS,
+          routine: parsed.routine || INITIAL_ROUTINE,
+          logs: parsed.logs || INITIAL_LOGS
+        };
+      } catch {
+        return {
+          pins: DEFAULT_PINS,
+          students: INITIAL_STUDENTS,
+          routine: INITIAL_ROUTINE,
+          logs: INITIAL_LOGS
+        };
+      }
+    }
+
+    function App() {
+      const initial = useMemo(() => loadState(), []);
+      const [pins, setPins] = useState(initial.pins);
+      const [students, setStudents] = useState(initial.students);
+      const [routine, setRoutine] = useState(initial.routine);
+      const [logs, setLogs] = useState(initial.logs);
+
+      const [activeAdmin, setActiveAdmin] = useState(null); // 'Tushar Sir' | 'Coordinator (Admin)'
+      const [selectedRole, setSelectedRole] = useState('tushar');
+      const [pinInput, setPinInput] = useState('');
+      const [authError, setAuthError] = useState('');
+
+      const [activeTab, setActiveTab] = useState('attendance');
+      const [selectedDate, setSelectedDate] = useState(todayStr);
+      const [hscSubject, setHscSubject] = useState('Accounting');
+      const [selSubject, setSelSubject] = useState('ICT');
+      const [dayFilter, setDayFilter] = useState('All');
+      const [isEditingRoutine, setIsEditingRoutine] = useState(false);
+      const [showPinModal, setShowPinModal] = useState(false);
+      const [newTusharPin, setNewTusharPin] = useState(pins.tushar);
+      const [newCoordPin, setNewCoordPin] = useState(pins.coordinator);
+      const [toast, setToast] = useState('');
+
+      // Add student form states
+      const [newName, setNewName] = useState('');
+      const [newRoll, setNewRoll] = useState('');
+      const [newContact, setNewContact] = useState('');
+      const [newBatch, setNewBatch] = useState('HSC Business Studies');
+      const [newSelSubjects, setNewSelSubjects] = useState(['BAN', 'ENG', 'ICT']);
+
+      // Add routine slot states
+      const [slotDay, setSlotDay] = useState('Saturday');
+      const [slotTime, setSlotTime] = useState('12:30 PM – 01:45 PM');
+      const [slotSubject, setSlotSubject] = useState('Accounting');
+      const [slotBatch, setSlotBatch] = useState('HSC Business Studies');
+      const [slotRoom, setSlotRoom] = useState('Room A1');
+
+      useEffect(() => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ pins, students, routine, logs }));
+      }, [pins, students, routine, logs]);
+
+      const notify = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 2600);
+      };
+
+      const handleLogin = (e) => {
+        e.preventDefault();
+        const expected = selectedRole === 'tushar' ? pins.tushar : pins.coordinator;
+        if (pinInput.trim() === expected) {
+          setActiveAdmin(selectedRole === 'tushar' ? 'Tushar Sir' : 'Coordinator (Admin)');
+          setPinInput('');
+          setAuthError('');
+          notify(`Signed in as ${selectedRole === 'tushar' ? 'Tushar Sir' : 'Coordinator (Admin)'}`);
+        } else {
+          setAuthError('Incorrect PIN. Default PINs: Tushar Sir (1111), Coordinator (2222).');
+        }
+      };
+
+      const getStatus = (studentId, subject, date = selectedDate) => {
+        const found = logs.find(
+          (l) => l.studentId === studentId && l.subject === subject && l.date === date
+        );
+        return found ? found.status : 'Unmarked';
+      };
+
+      const setAttendance = (studentId, subject, status) => {
+        setLogs((prev) => {
+          const filtered = prev.filter(
+            (l) => !(l.studentId === studentId && l.subject === subject && l.date === selectedDate)
+          );
+          return [...filtered, { id: `${studentId}-${subject}-${selectedDate}`, date: selectedDate, studentId, subject, status }];
+        });
+      };
+
+      const markAllSubject = (batchType, subject, status) => {
+        const targetStudents = students.filter((s) =>
+          batchType === 'hsc'
+            ? s.batch === 'HSC Business Studies'
+            : s.batch === 'Selective Subjects' && s.subjects.includes(subject)
+        );
+        setLogs((prev) => {
+          const ids = new Set(targetStudents.map((s) => s.id));
+          const kept = prev.filter(
+            (l) => !(ids.has(l.studentId) && l.subject === subject && l.date === selectedDate)
+          );
+          const added = targetStudents.map((s) => ({
+            id: `${s.id}-${subject}-${selectedDate}`,
+            date: selectedDate,
+            studentId: s.id,
+            subject,
+            status
+          }));
+          return [...kept, ...added];
+        });
+        notify(`Marked ${targetStudents.length} student(s) ${status} for ${subject}`);
+      };
+
+      const getSubjectPercentage = (studentId, subject) => {
+        const studentLogs = logs.filter((l) => l.studentId === studentId && l.subject === subject);
+        if (!studentLogs.length) return null;
+        const presentCount = studentLogs.filter((l) => l.status === 'Present').length;
+        return Math.round((presentCount / studentLogs.length) * 100);
+      };
+
+      const overallStats = useMemo(() => {
+        const hscCount = students.filter((s) => s.batch === 'HSC Business Studies').length;
+        const selCount = students.filter((s) => s.batch === 'Selective Subjects').length;
+        const totalRecorded = logs.length;
+        const presentRecorded = logs.filter((l) => l.status === 'Present').length;
+        const overallPct = totalRecorded ? Math.round((presentRecorded / totalRecorded) * 100) : 100;
+        return { total: students.length, hscCount, selCount, overallPct };
+      }, [students, logs]);
+
+      const addStudent = (e) => {
+        e.preventDefault();
+        if (!newName.trim() || !newRoll.trim()) return;
+        const created = {
+          id: `s_${Date.now()}`,
+          name: newName.trim(),
+          roll: newRoll.trim(),
+          contact: newContact.trim() || 'N/A',
+          batch: newBatch,
+          subjects: newBatch === 'HSC Business Studies' ? [...HSC_SUBJECTS] : newSelSubjects
+        };
+        setStudents((prev) => [created, ...prev]);
+        setNewName('');
+        setNewRoll('');
+        setNewContact('');
+        notify(`Added ${created.name} to ${created.batch}`);
+      };
+
+      const removeStudent = (id) => {
+        setStudents((prev) => prev.filter((s) => s.id !== id));
+        setLogs((prev) => prev.filter((l) => l.studentId !== id));
+        notify('Student removed from roster');
+      };
+
+      const addRoutineSlot = (e) => {
+        e.preventDefault();
+        if (!slotTime.trim() || !slotSubject.trim()) return;
+        const item = {
+          id: `r_${Date.now()}`,
+          day: slotDay,
+          time: slotTime.trim(),
+          subject: slotSubject.trim(),
+          batch: slotBatch,
+          room: slotRoom.trim() || 'Room A1'
+        };
+        setRoutine((prev) => [...prev, item]);
+        notify(`Added ${item.subject} on ${item.day}`);
+      };
+
+      const deleteRoutineSlot = (id) => {
+        setRoutine((prev) => prev.filter((r) => r.id !== id));
+        notify('Routine slot removed');
+      };
+
+      const exportCSV = () => {
+        const rows = [['Date', 'Roll / ID', 'Student Name', 'Batch', 'Contact', 'Subject', 'Status']];
+        logs.forEach((l) => {
+          const st = students.find((s) => s.id === l.studentId);
+          rows.push([
+            l.date,
+            st ? st.roll : l.studentId,
+            st ? st.name : 'Unknown',
+            st ? st.batch : '',
+            st ? st.contact : '',
+            l.subject,
+            l.status
+          ]);
+        });
+        const csvContent = rows
+          .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+          .join('
+');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `CFC-Attendance-${todayStr}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        notify('Attendance CSV exported');
+      };
+
+      if (!activeAdmin) {
+        return (
+          <div className="min-h-screen bg-[#FAF9F6] text-[#111111] flex items-center justify-center p-6">
+            <div className="w-full max-w-md bg-white border border-neutral-200/90 rounded-2xl p-8 shadow-sm">
+              <div className="mb-6">
+                <span className="inline-block text-xs uppercase tracking-[0.18em] text-neutral-500 font-semibold mb-2">
+                  Authorized Access Only
+                </span>
+                <h1 className="font-editorial text-4xl tracking-tight text-[#111111]">
+                  CFC (Center For Education)
+                </h1>
+                <p className="text-sm text-neutral-600 mt-1">
+                  Instructor: <span className="font-semibold text-[#111111]">Tushar Sir</span> · Two-Admin Portal
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 bg-[#FAF9F6] p-1 rounded-xl border border-neutral-200 mb-5">
+                <button
+                  type="button"
+                  onClick={() => { setSelectedRole('tushar'); setAuthError(''); }}
+                  className={`py-2.5 px-3 rounded-lg text-sm font-medium transition ${
+                    selectedRole === 'tushar'
+                      ? 'bg-[#111111] text-white shadow-xs'
+                      : 'text-neutral-600 hover:text-[#111111]'
+                  }`}
+                >
+                  Tushar Sir
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setSelectedRole('coordinator'); setAuthError(''); }}
+                  className={`py-2.5 px-3 rounded-lg text-sm font-medium transition ${
+                    selectedRole === 'coordinator'
+                      ? 'bg-[#111111] text-white shadow-xs'
+                      : 'text-neutral-600 hover:text-[#111111]'
+                  }`}
+                >
+                  Coordinator (Admin)
+                </button>
+              </div>
+
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">
+                    Enter Passcode / PIN
+                  </label>
+                  <input
+                    type="password"
+                    value={pinInput}
+                    onChange={(e) => setPinInput(e.target.value)}
+                    placeholder={selectedRole === 'tushar' ? 'Default PIN: 1111' : 'Default PIN: 2222'}
+                    className="w-full px-4 py-3 rounded-xl border border-neutral-300 bg-[#FAF9F6] focus:bg-white focus:outline-none focus:border-[#111111] text-base tracking-widest"
+                  />
+                </div>
+
+                {authError && (
+                  <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                    {authError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-[#111111] text-white font-semibold text-sm hover:bg-neutral-800 transition cursor-pointer"
+                >
+                  Sign In as {selectedRole === 'tushar' ? 'Tushar Sir' : 'Coordinator (Admin)'}
+                </button>
+              </form>
+
+              <p className="text-xs text-neutral-500 mt-5 text-center">
+                Data saves automatically in browser localStorage · CSV backup included.
+              </p>
+            </div>
+          </div>
+        );
+      }
+
+      const hscStudents = students.filter((s) => s.batch === 'HSC Business Studies');
+      const selectiveStudents = students.filter(
+        (s) => s.batch === 'Selective Subjects' && s.subjects.includes(selSubject)
+      );
+      const visibleRoutine =
+        dayFilter === 'All' ? routine : routine.filter((r) => r.day === dayFilter);
+
+      return (
+        <div className="min-h-screen bg-[#FAF9F6] text-[#111111] pb-16">
+          {toast && (
+            <div className="fixed bottom-5 right-5 z-50 bg-[#111111] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg">
+              {toast}
+            </div>
+          )}
+
+          {/* Top Overview Strip */}
+          <header className="bg-white border-b border-neutral-200/80">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h1 className="font-editorial text-3xl sm:text-4xl tracking-tight text-[#111111]">
+                    CFC (Center For Education)
+                  </h1>
+                  <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#FAF9F6] border border-neutral-200 text-neutral-700">
+                    {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+                  </span>
+                </div>
+                <p className="text-sm text-neutral-600 mt-1">
+                  Instructor: <span className="font-semibold text-[#111111]">Tushar Sir</span> · Signed in as{' '}
+                  <span className="font-semibold text-emerald-700">{activeAdmin}</span>
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={exportCSV}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-neutral-300 bg-white hover:bg-neutral-50 transition cursor-pointer"
+                >
+                  Export CSV
+                </button>
+                <button
+                  onClick={() => {
+                    setNewTusharPin(pins.tushar);
+                    setNewCoordPin(pins.coordinator);
+                    setShowPinModal(true);
+                  }}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-neutral-300 bg-white hover:bg-neutral-50 transition cursor-pointer"
+                >
+                  Admin PINs
+                </button>
+                <button
+                  onClick={() => setActiveAdmin(null)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#111111] text-white hover:bg-neutral-800 transition cursor-pointer"
+                >
+                  Lock
+                </button>
+              </div>
+            </div>
+
+            {/* Summary Strip */}
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-6 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="bg-[#FAF9F6] border border-neutral-200/80 rounded-xl p-4">
+                <p className="text-xs uppercase tracking-wider text-neutral-500 font-semibold">Total Students</p>
+                <p className="text-2xl font-bold mt-1">{overallStats.total}</p>
+              </div>
+              <div className="bg-[#FAF9F6] border border-neutral-200/80 rounded-xl p-4">
+                <p className="text-xs uppercase tracking-wider text-neutral-500 font-semibold">Overall Attendance</p>
+                <p className="text-2xl font-bold text-emerald-700 mt-1">{overallStats.overallPct}%</p>
+              </div>
+              <div className="bg-[#FAF9F6] border border-neutral-200/80 rounded-xl p-4">
+                <p className="text-xs uppercase tracking-wider text-neutral-500 font-semibold">HSC Business Studies</p>
+                <p className="text-2xl font-bold mt-1">{overallStats.hscCount}</p>
+              </div>
+              <div className="bg-[#FAF9F6] border border-neutral-200/80 rounded-xl p-4">
+                <p className="text-xs uppercase tracking-wider text-neutral-500 font-semibold">Selective Subjects</p>
+                <p className="text-2xl font-bold mt-1">{overallStats.selCount}</p>
+              </div>
+            </div>
+          </header>
+
+          {/* Navigation Tabs */}
+          <nav className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+            <div className="inline-flex bg-white border border-neutral-200/90 rounded-xl p-1 gap-1 flex-wrap">
+              {[
+                { id: 'attendance', label: 'Subject-Wise Attendance' },
+                { id: 'routine', label: 'Coaching Routine (Sat–Thu)' },
+                { id: 'roster', label: 'Student Roster Controls' }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
+                    activeTab === tab.id
+                      ? 'bg-[#111111] text-white'
+                      : 'text-neutral-600 hover:text-[#111111]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          {/* Main Content */}
+          <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-8">
+            {activeTab === 'attendance' && (
+              <>
+                {/* Section 1: HSC Business Studies */}
+                <section className="bg-white border border-neutral-200/90 rounded-2xl p-5 sm:p-6">
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-neutral-100">
+                    <div>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                        Section A · All Subjects
+                      </span>
+                      <h2 className="text-xl font-bold text-[#111111] mt-0.5">
+                        HSC Business Studies Batch
+                      </h2>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <input
+                        type="date"
+                        value={selectedDate}
+                        onChange={(e) => setSelectedDate(e.target.value)}
+                        className="px-3 py-2 rounded-xl border border-neutral-300 bg-[#FAF9F6] text-xs font-medium"
+                      />
+                      <select
+                        value={hscSubject}
+                        onChange={(e) => setHscSubject(e.target.value)}
+                        className="px-3 py-2 rounded-xl border border-neutral-300 bg-[#FAF9F6] text-xs font-semibold"
+                      >
+                        {HSC_SUBJECTS.map((subj) => (
+                          <option key={subj} value={subj}>{subj}</option>
+                        ))}
+                      </select>
+                      <button
+                        onClick={() => markAllSubject('hsc', hscSubject, 'Present')}
+                        className="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer"
+                      >
+                        All Present
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="divide-y divide-neutral-100 mt-2">
+                    {hscStudents.map((student) => {
+                      const status = getStatus(student.id, hscSubject);
+                      const pct = getSubjectPercentage(student.id, hscSubject);
+                      return (
+                        <div
+                          key={student.id}
+                          className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                        >
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#FAF9F6] border border-neutral-200 text-neutral-600">
+                                {student.roll}
+                              </span>
+                              <span className="font-semibold text-sm text-[#111111]">{student.name}</span>
+                              {pct !== null && (
+                                <span className="text-xs text-neutral-500">
+                                  · {hscSubject}: <strong className="text-[#111111]">{pct}%</strong>
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-neutral-500 mt-0.5">{student.contact}</p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setAttendance(student.id, hscSubject, 'Present')}
+                              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                                status === 'Present'
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                              }`}
+                            >
+                              Present
+                            </button>
+                            <button
+                              onClick={() => setAttendance(student.id, hscSubject, 'Absent')}
+                              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                                status === 'Absent'
+                                  ? 'bg-rose-600 text-white'
+                                  : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
+                              }`}
+                            >
+                              Absent
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Section 2: Selective Subjects (BAN, ENG, ICT) */}
+                <section className="bg-white border border-neutral-200/90 rounded-2xl p-5 sm:p-6">
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-neutral-100">
+                    <div>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                        Section B · BAN, ENG, ICT
+                      </span>
+                      <h2 className="text-xl font-bold text-[#111111] mt-0.5">
+                        Selective Subjects Batch
+                      </h2>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <input
+                        type="date"
+                        value={selectedDate}
+                        onChange={(e) => setSelectedDate(e.target.value)}
+                        className="px-3 py-2 rounded-xl border border-neutral-300 bg-[#FAF9F6] text-xs font-medium"
+                      />
+                      <div className="flex items-center gap-1 bg-[#FAF9F6] p-1 rounded-xl border border-neutral-200">
+                        {SELECTIVE_SUBJECTS.map((subj) => (
+                          <button
+                            key={subj}
+                            onClick={() => setSelSubject(subj)}
+                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                              selSubject === subj
+                                ? 'bg-[#111111] text-white'
+                                : 'text-neutral-600 hover:text-[#111111]'
+                            }`}
+                          >
+                            {subj}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        onClick={() => markAllSubject('selective', selSubject, 'Present')}
+                        className="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer"
+                      >
+                        All Present
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="divide-y divide-neutral-100 mt-2">
+                    {selectiveStudents.length === 0 ? (
+                      <p className="py-6 text-sm text-neutral-500">
+                        No selective students enrolled in {selSubject} yet.
+                      </p>
+                    ) : (
+                      selectiveStudents.map((student) => {
+                        const status = getStatus(student.id, selSubject);
+                        const pct = getSubjectPercentage(student.id, selSubject);
+                        return (
+                          <div
+                            key={student.id}
+                            className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                          >
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#FAF9F6] border border-neutral-200 text-neutral-600">
+                                  {student.roll}
+                                </span>
+                                <span className="font-semibold text-sm text-[#111111]">{student.name}</span>
+                                <span className="text-xs px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-700">
+                                  {student.subjects.join(', ')}
+                                </span>
+                                {pct !== null && (
+                                  <span className="text-xs text-neutral-500">
+                                    · {selSubject}: <strong className="text-[#111111]">{pct}%</strong>
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-neutral-500 mt-0.5">{student.contact}</p>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => setAttendance(student.id, selSubject, 'Present')}
+                                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                                  status === 'Present'
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                }`}
+                              >
+                                Present
+                              </button>
+                              <button
+                                onClick={() => setAttendance(student.id, selSubject, 'Absent')}
+                                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                                  status === 'Absent'
+                                    ? 'bg-rose-600 text-white'
+                                    : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
+                                }`}
+                              >
+                                Absent
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </section>
+              </>
+            )}
+
+            {activeTab === 'routine' && (
+              <section className="bg-white border border-neutral-200/90 rounded-2xl p-5 sm:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-neutral-100">
+                  <div>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                      Weekly Schedule · Instructor: Tushar Sir
+                    </span>
+                    <h2 className="text-xl font-bold text-[#111111] mt-0.5">
+                      Coaching Routine (Saturday – Thursday)
+                    </h2>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <select
+                      value={dayFilter}
+                      onChange={(e) => setDayFilter(e.target.value)}
+                      className="px-3 py-2 rounded-xl border border-neutral-300 bg-[#FAF9F6] text-xs font-semibold"
+                    >
+                      <option value="All">All Days (Sat–Thu)</option>
+                      {DAYS_OF_WEEK.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={() => setIsEditingRoutine((v) => !v)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                        isEditingRoutine
+                          ? 'bg-[#111111] text-white'
+                          : 'border border-neutral-300 bg-white hover:bg-neutral-50'
+                      }`}
+                    >
+                      {isEditingRoutine ? 'Done Editing' : 'Edit Routine'}
+                    </button>
+                  </div>
+                </div>
+
+                {isEditingRoutine && (
+                  <form
+                    onSubmit={addRoutineSlot}
+                    className="mt-5 p-4 rounded-xl bg-[#FAF9F6] border border-neutral-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"
+                  >
+                    <select
+                      value={slotDay}
+                      onChange={(e) => setSlotDay(e.target.value)}
+                      className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs"
+                    >
+                      {DAYS_OF_WEEK.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      value={slotTime}
+                      onChange={(e) => setSlotTime(e.target.value)}
+                      placeholder="Time slot"
+                      className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={slotSubject}
+                      onChange={(e) => setSlotSubject(e.target.value)}
+                      placeholder="Subject"
+                      className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs"
+                    />
+                    <select
+                      value={slotBatch}
+                      onChange={(e) => setSlotBatch(e.target.value)}
+                      className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs"
+                    >
+                      <option value="HSC Business Studies">HSC Business Studies</option>
+                      <option value="Selective Subjects">Selective Subjects</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={slotRoom}
+                      onChange={(e) => setSlotRoom(e.target.value)}
+                      placeholder="Room"
+                      className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-2 rounded-lg bg-[#111111] text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+                    >
+                      + Add Slot
+                    </button>
+                  </form>
+                )}
+
+                <div className="overflow-x-auto mt-5">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-neutral-200 text-xs uppercase tracking-wider text-neutral-500">
+                        <th className="py-3 pr-4">Day</th>
+                        <th className="py-3 pr-4">Time Slot</th>
+                        <th className="py-3 pr-4">Subject</th>
+                        <th className="py-3 pr-4">Batch</th>
+                        <th className="py-3 pr-4">Room</th>
+                        {isEditingRoutine && <th className="py-3 text-right">Action</th>}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-100 text-sm">
+                      {visibleRoutine.map((slot) => (
+                        <tr key={slot.id}>
+                          <td className="py-3.5 pr-4 font-semibold">{slot.day}</td>
+                          <td className="py-3.5 pr-4 text-neutral-600">{slot.time}</td>
+                          <td className="py-3.5 pr-4 font-medium">{slot.subject}</td>
+                          <td className="py-3.5 pr-4">
+                            <span className="text-xs px-2.5 py-1 rounded-full bg-[#FAF9F6] border border-neutral-200">
+                              {slot.batch}
+                            </span>
+                          </td>
+                          <td className="py-3.5 pr-4 text-neutral-600">{slot.room}</td>
+                          {isEditingRoutine && (
+                            <td className="py-3.5 text-right">
+                              <button
+                                onClick={() => deleteRoutineSlot(slot.id)}
+                                className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            {activeTab === 'roster' && (
+              <section className="bg-white border border-neutral-200/90 rounded-2xl p-5 sm:p-6">
+                <div className="pb-5 border-b border-neutral-100">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                    Enrollment & Contact Directory
+                  </span>
+                  <h2 className="text-xl font-bold text-[#111111] mt-0.5">
+                    Student Roster Controls
+                  </h2>
+                </div>
+
+                <form
+                  onSubmit={addStudent}
+                  className="mt-5 p-4 rounded-xl bg-[#FAF9F6] border border-neutral-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
+                >
+                  <input
+                    type="text"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="Student full name"
+                    required
+                    className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={newRoll}
+                    onChange={(e) => setNewRoll(e.target.value)}
+                    placeholder="Roll / ID (e.g. HSC-106)"
+                    required
+                    className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={newContact}
+                    onChange={(e) => setNewContact(e.target.value)}
+                    placeholder="Guardian / Student phone"
+                    className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs"
+                  />
+                  <select
+                    value={newBatch}
+                    onChange={(e) => setNewBatch(e.target.value)}
+                    className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs"
+                  >
+                    <option value="HSC Business Studies">HSC Business Studies</option>
+                    <option value="Selective Subjects">Selective Subjects</option>
+                  </select>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#111111] text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+                  >
+                    + Add Student
+                  </button>
+                </form>
+
+                {newBatch === 'Selective Subjects' && (
+                  <div className="mt-3 flex items-center gap-3 text-xs">
+                    <span className="font-semibold text-neutral-600">Selective Subjects:</span>
+                    {SELECTIVE_SUBJECTS.map((subj) => (
+                      <label key={subj} className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={newSelSubjects.includes(subj)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setNewSelSubjects((prev) => [...prev, subj]);
+                            } else {
+                              setNewSelSubjects((prev) => prev.filter((x) => x !== subj));
+                            }
+                          }}
+                        />
+                        {subj}
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                <div className="divide-y divide-neutral-100 mt-5">
+                  {students.map((s) => (
+                    <div
+                      key={s.id}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#FAF9F6] border border-neutral-200">
+                            {s.roll}
+                          </span>
+                          <span className="font-semibold text-sm">{s.name}</span>
+                          <span className="text-xs px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-700">
+                            {s.batch}
+                          </span>
+                        </div>
+                        <p className="text-xs text-neutral-500 mt-0.5">
+                          Contact: {s.contact} · Subjects: {s.subjects.join(', ')}
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={() => removeStudent(s.id)}
+                        className="text-xs font-semibold text-rose-600 hover:underline self-start sm:self-center cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </main>
+
+          {/* PIN Settings Modal */}
+          {showPinModal && (
+            <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+              <div className="bg-white border border-neutral-200 rounded-2xl p-6 w-full max-w-sm">
+                <h3 className="text-lg font-bold text-[#111111]">Update Admin PINs</h3>
+                <p className="text-xs text-neutral-500 mt-1">
+                  Configure passcodes for Tushar Sir and Coordinator (Admin).
+                </p>
+
+                <div className="space-y-3 mt-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-600 mb-1">
+                      Tushar Sir PIN
+                    </label>
+                    <input
+                      type="text"
+                      value={newTusharPin}
+                      onChange={(e) => setNewTusharPin(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-neutral-300 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-600 mb-1">
+                      Coordinator (Admin) PIN
+                    </label>
+                    <input
+                      type="text"
+                      value={newCoordPin}
+                      onChange={(e) => setNewCoordPin(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-neutral-300 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 mt-5">
+                  <button
+                    onClick={() => setShowPinModal(false)}
+                    className="px-3.5 py-2 rounded-lg text-xs font-semibold border border-neutral-300 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (newTusharPin.trim() && newCoordPin.trim()) {
+                        setPins({ tushar: newTusharPin.trim(), coordinator: newCoordPin.trim() });
+                        setShowPinModal(false);
+                        notify('Admin PINs updated');
+                      }
+                    }}
+                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#111111] text-white cursor-pointer"
+                  >
+                    Save PINs
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
